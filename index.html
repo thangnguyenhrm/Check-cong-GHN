@@ -134,7 +134,7 @@ async function run(){
  for(const r of rows){
   const id=String(r['id msnv']).trim(),name=r['họ tên'],d=date(r['ngày']);
   const inn=hour(r['giờ vào']),out=hour(r['giờ ra']),b1=hour(r['giờ bắt đầu nghỉ']),b2=hour(r['giờ kết thúc nghỉ']);
-  const tick=!['','0','false','không','no'].includes(norm(r['đi làm ngày nghỉ']));
+  const tick=norm(r['đi làm ngày nghỉ'])!=='';
   const entered=num(r['tăng ca ngày'])+num(r['tăng ca đêm']);
   if(inn==null&&out==null&&!entered&&!tick)continue;
   const err=(sev,type,text)=>add(sev,id,name,d,type,text+` (dòng ${r.line})`);

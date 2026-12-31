@@ -39,6 +39,7 @@ td:first-child.bad{background:var(--badbg)}td:first-child.warn{background:var(--
 .lbox input{display:block;width:100%;margin-top:4px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #go{background:#00635d;color:#fff;font:700 16px 'Be Vietnam Pro',system-ui,sans-serif;border:0;border-radius:99px;padding:11px 36px;cursor:pointer}
 #lerr{color:var(--bad);font-weight:600}
+main>p{margin:10px 0}
 </style></head><body>
 <section id="login">
 <img id="limg" alt="Đội xe tải GHN trước kho giao hàng">
@@ -69,6 +70,14 @@ td:first-child.bad{background:var(--badbg)}td:first-child.warn{background:var(--
 <h2>Tổng công theo nhân viên</h2>
 <div class="box"><table><thead><tr><th>Mã NV</th><th>Họ tên</th><th>Công / chuẩn</th><th>Giờ / chuẩn</th><th>Tăng ca tháng</th><th>Giờ chờ xác nhận</th><th>Đi muộn (ngày)</th></tr></thead><tbody id="tot"></tbody></table></div>
 </div>
+<h2>Ghi chú cách thống kê</h2>
+<div class="box"><table><thead><tr><th>Trường hợp</th><th>Mức</th><th>Nội dung hiện</th></tr></thead><tbody><tr><td>Làm đủ 7 ngày trong tuần, không tích, không tăng ca</td><td class="bad">Sai</td><td>Làm đủ 7 ngày, chưa tích đi làm ngày nghỉ. Số giờ chờ xác nhận</td></tr><tr><td>Làm đủ 7 ngày, có tăng ca nhưng không tích</td><td class="warn">Cảnh báo</td><td>Có tăng ca, kiểm tra có phải làm ngày nghỉ không</td></tr><tr><td>Làm đủ 7 ngày, có tích một ngày</td><td class="">Hợp lệ</td><td>Không báo lỗi, giờ ngày đó tính tăng ca</td></tr><tr><td>Làm từ 6 ngày trở xuống, kể cả có Chủ nhật</td><td class="">Hợp lệ</td><td>Không báo lỗi ngày nghỉ</td></tr><tr><td>Cả tháng vượt công chuẩn, chưa đủ ngày tích hoặc giờ tăng ca để bù</td><td class="bad">Sai</td><td>Dư … công (…h) chưa khai</td></tr><tr><td>Tuần đầu, cuối tháng không đủ 7 ngày nhưng làm liên tục từ 7 ngày</td><td class="warn">Cảnh báo</td><td>Cần đối chiếu công tháng liền kề</td></tr></tbody></table></div>
+<p>Tuần tính từ Thứ 2 đến Chủ nhật. Công chuẩn = số ngày trong tháng − số Chủ nhật; giờ chuẩn = công chuẩn × 8. Người vào hoặc nghỉ giữa tháng chỉ tính trong thời gian làm việc. Web chưa trừ ngày lễ.</p>
+<div class="box"><table><thead><tr><th>Tháng có</th><th>Công chuẩn</th><th>Giờ chuẩn</th></tr></thead><tbody>
+<tr><td>31 ngày</td><td>26 hoặc 27</td><td>208h hoặc 216h</td></tr>
+<tr><td>30 ngày</td><td>25 hoặc 26</td><td>200h hoặc 208h</td></tr>
+<tr><td>29 ngày</td><td>24 hoặc 25</td><td>192h hoặc 200h</td></tr>
+<tr><td>28 ngày</td><td>24</td><td>192h</td></tr></tbody></table></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>

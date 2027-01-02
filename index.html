@@ -68,9 +68,10 @@ main>p{margin:10px 0}
 <div class="bar"><select id="type" aria-label="Loại lỗi"></select><input type="search" id="find" placeholder="Tìm mã NV hoặc họ tên" aria-label="Tìm"></div>
 <div class="box"><table><thead><tr><th>Mức</th><th>Mã NV</th><th>Họ tên</th><th>Ngày</th><th>Loại</th><th>Chi tiết</th></tr></thead><tbody id="err"></tbody></table></div>
 <h2>Tổng công theo nhân viên</h2>
-<div class="box"><table><thead><tr><th>Mã NV</th><th>Họ tên</th><th>Công / chuẩn</th><th>Giờ / chuẩn</th><th>Tăng ca tháng</th><th>Giờ chờ xác nhận</th><th>Đi muộn (ngày)</th></tr></thead><tbody id="tot"></tbody></table></div>
+<div class="box"><table><thead><tr><th>Mã NV</th><th>Họ tên</th><th>Công / chuẩn</th><th>Giờ / chuẩn</th><th>Tăng ca tháng</th><th>Giờ chờ xác nhận</th><th>Ô đã đánh dấu nghỉ</th><th>Đi muộn (ngày)</th></tr></thead><tbody id="tot"></tbody></table></div>
 </div>
 <h2>Ghi chú cách thống kê</h2>
+<p>Cột "Đi làm ngày nghỉ" chỉ cần khác rỗng là được tính. Mỗi tuần làm đủ 7 ngày cần ít nhất một ô được đánh dấu.</p>
 <div class="box"><table><thead><tr><th>Trường hợp</th><th>Mức</th><th>Nội dung hiện</th></tr></thead><tbody><tr><td>Làm đủ 7 ngày trong tuần, không tích, không tăng ca</td><td class="bad">Sai</td><td>Làm đủ 7 ngày, chưa tích đi làm ngày nghỉ. Số giờ chờ xác nhận</td></tr><tr><td>Làm đủ 7 ngày, có tăng ca nhưng không tích</td><td class="warn">Cảnh báo</td><td>Có tăng ca, kiểm tra có phải làm ngày nghỉ không</td></tr><tr><td>Làm đủ 7 ngày, có tích một ngày</td><td class="">Hợp lệ</td><td>Không báo lỗi, giờ ngày đó tính tăng ca</td></tr><tr><td>Làm từ 6 ngày trở xuống, kể cả có Chủ nhật</td><td class="">Hợp lệ</td><td>Không báo lỗi ngày nghỉ</td></tr><tr><td>Cả tháng vượt công chuẩn, chưa đủ ngày tích hoặc giờ tăng ca để bù</td><td class="bad">Sai</td><td>Dư … công (…h) chưa khai</td></tr><tr><td>Tuần đầu, cuối tháng không đủ 7 ngày nhưng làm liên tục từ 7 ngày</td><td class="warn">Cảnh báo</td><td>Cần đối chiếu công tháng liền kề</td></tr></tbody></table></div>
 <p>Tuần tính từ Thứ 2 đến Chủ nhật. Công chuẩn = số ngày trong tháng − số Chủ nhật; giờ chuẩn = công chuẩn × 8. Người vào hoặc nghỉ giữa tháng chỉ tính trong thời gian làm việc. Web chưa trừ ngày lễ.</p>
 <div class="box"><table><thead><tr><th>Tháng có</th><th>Công chuẩn</th><th>Giờ chuẩn</th></tr></thead><tbody>
@@ -146,8 +147,9 @@ async function run(){
   seen.set(key,r.line);
   if(d<first||d>last)continue;
   let p=P.get(id);
-  if(!p)P.set(id,p={name,names:new Set,days:[],work:0,hours:0,ot:0,sun:0,log:new Map,ticks:0,extra:0});
+  if(!p)P.set(id,p={name,names:new Set,days:[],work:0,hours:0,ot:0,sun:0,log:new Map,ticks:0,extra:0,marks:[],from:r.line,to:r.line});
   p.names.add(name);p.days.push(d);
+  p.from=Math.min(p.from,r.line);p.to=Math.max(p.to,r.line);if(tick)p.marks.push(d);
   if(h>0){p.work++;p.hours+=h}
   p.ot+=tick?h:entered;
   if(h>0){p.log.set(d,{h,tick,entered});if(tick)p.ticks++;else p.extra+=entered}
@@ -204,13 +206,13 @@ async function run(){
   const from=Math.max(first,e?.start??first),to=Math.min(last,!a&&q?.end!=null?q.end:last);
   let std=0;for(let d=from;d<=to;d++)if(!sunday(d))std++;
   const dm=d=>show(d).replace(/\/\d{4}$/,'');
-  const weeks=new Map;let pending=0;
+  const weeks=new Map;let pending=0;const missing=[];
   for(const [d,v] of p.log){const w=d-(d+3)%7;if(!weeks.has(w))weeks.set(w,[]);weeks.get(w).push(v)}
   for(const [w,l] of [...weeks].sort((x,y)=>x[0]-y[0])){
    if(l.length<7||l.some(v=>v.tick))continue;
    const h=Math.min(...l.map(v=>v.h)),range=`Tuần ${dm(w)}–${dm(w+6)} làm đủ 7 ngày`;
    if(l.some(v=>v.entered))who('warn','Ngày nghỉ tuần',`${range}, có tăng ca nhưng không tích: kiểm tra có phải làm ngày nghỉ không`);
-   else{pending+=h;who('bad','Ngày nghỉ tuần',`${range}, chưa tích "Đi làm ngày nghỉ". ${r1(h)}h chờ xác nhận`)}
+   else{pending+=h;missing.push(`${dm(w)}–${dm(w+6)}`)}
   }
   let run7=[];
   for(const d of [...p.log.keys()].sort((x,y)=>x-y).concat(Infinity)){
@@ -222,18 +224,26 @@ async function run(){
    run7.push(d);
   }
   const excess=p.work-std-p.ticks-p.extra/8;
-  if(excess>0){pending=Math.max(pending,excess*8);who('bad','Dư công',`${p.work} công / chuẩn ${std}, dư ${r1(excess)} công (${r1(excess*8)}h) chưa khai tích hoặc tăng ca`)}
+  if(excess>0)pending=Math.max(pending,excess*8);
+  if(missing.length||excess>0){
+   const parts=[];
+   if(missing.length)parts.push(`Thiếu đánh dấu "Đi làm ngày nghỉ" ở tuần ${missing.join(', ')}`);
+   if(excess>0)parts.push(`${p.work} công / chuẩn ${std}, dư ${r1(excess)} công (${r1(excess*8)}h) chưa khai`);
+   parts.push(p.marks.length?`Đã đánh dấu ngày ${p.marks.sort((x,y)=>x-y).map(dm).join(', ')}`:'Chưa có ô nào được đánh dấu');
+   parts.push(`Dòng ${p.from}–${p.to} trong bảng công`);
+   who('bad',missing.length?'Ngày nghỉ tuần':'Dư công',parts.join('. '));
+  }
   p.sun=pending;
   if(p.ot>40)who('bad','Tăng ca tháng',`${r1(p.ot)}h, quá 40h`);
   else if(p.ot+p.sun>40)who('warn','Tăng ca tháng',`Nếu tính cả giờ chờ xác nhận thì ${r1(p.ot+p.sun)}h, quá 40h`);
   const c=(v,limit)=>v>limit?'class="bad"':'';
-  html+=`<tr><td>${esc(id)}</td><td>${esc(p.name)}</td><td ${c(p.work,std)}>${p.work} / ${std}</td><td ${c(p.hours,std*8)}>${r1(p.hours)} / ${std*8}</td><td ${c(p.ot,40)}>${r1(p.ot)}</td><td ${c(p.sun,0)}>${r1(p.sun)}</td><td>${p.late??'–'}</td></tr>`;
+  html+=`<tr><td>${esc(id)}</td><td>${esc(p.name)}</td><td ${c(p.work,std)}>${p.work} / ${std}</td><td ${c(p.hours,std*8)}>${r1(p.hours)} / ${std*8}</td><td ${c(p.ot,40)}>${r1(p.ot)}</td><td ${c(p.sun,0)}>${r1(p.sun)}</td><td>${p.marks.length}</td><td>${p.late??'–'}</td></tr>`;
  }
  $('tot').innerHTML=html;
  const types=[...new Set(errors.map(e=>e.type))];
  $('type').innerHTML='<option value="">Tất cả loại</option>'+types.map(t=>`<option value="${t}">${t} (${errors.filter(e=>e.type===t).length})</option>`).join('');
  const bad=errors.filter(e=>e.sev==='bad').length;
- $('sum').textContent=`Kết quả tháng ${Mo}/${Y}${note}`;
+ $('sum').textContent=`Kết quả tháng ${Mo}/${Y}${note}. File công: ${$('c').files[0].name}. Phiên bản web 02/01/2027`;
  $('stats').innerHTML=[[P.size,'Nhân viên'],[bad,'Lỗi sai'],[errors.length-bad,'Cảnh báo']].map(([n,t])=>`<div><b>${n}</b>${t}</div>`).join('');
  $('out').hidden=false;draw();
 }
